@@ -39,7 +39,7 @@
       inset: 0;
       z-index: 60;
       pointer-events: none;
-      transform: translateY(-120%);
+      transform: translateY(-115%);
       transition: transform 0.85s cubic-bezier(0.65, 0, 0.35, 1);
       display: flex;
       flex-direction: column;
@@ -48,7 +48,7 @@
       transform: translateY(0%);
     }
     #drip-transition.exit {
-      transform: translateY(120%);
+      transform: translateY(115%);
     }
 
     /* Envelope float & hover */
@@ -168,7 +168,7 @@
 <body class="antialiased selection:bg-[#F8F5EC] selection:text-[#3E4A22]">
 
   <!-- Toast Notification -->
-  <div id="toast" role="status" aria-live="polite" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] bg-[#3E4A22] text-[#F8F5EC] border border-[#F8F5EC]/25 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] bg-[#3E4A22] text-[#F8F5EC] border border-[#F8F5EC]/25 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
     Notifikasi
   </div>
 
@@ -463,10 +463,9 @@
         <div class="p-4 rounded-2xl bg-[#6F7D3B]/10 border border-[#6F7D3B]/20 flex flex-col sm:flex-row items-center gap-4">
           <img id="gm-photo-preview" src="" alt="Preview" class="w-16 h-16 rounded-2xl object-cover bg-white border border-[#6F7D3B]/30 shrink-0" />
           <div class="flex-1 w-full space-y-2">
-            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B]">Foto Stiker (URL Publik atau Upload Lokal)</label>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B]">Foto Stiker (URL atau Upload Lokal)</label>
             <input id="gm-photo-url" type="url" class="w-full px-3 py-1.5 rounded-lg border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="https://contoh.com/foto.jpg" />
             <input id="gm-photo-file" type="file" accept="image/*" class="text-xs file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#D96B8E] file:text-white file:text-xs file:font-semibold hover:file:bg-[#c85a7e] cursor-pointer" />
-            <p class="text-[11px] text-[#3E4A22]/70">Catatan: URL foto publik (`https://...`) paling aman agar link penerima tidak kepanjangan.</p>
           </div>
         </div>
 
@@ -488,12 +487,6 @@
             <button id="gm-add-note-btn" type="button" class="px-3 py-1 rounded-full bg-[#6F7D3B] text-[#F8F5EC] text-xs font-semibold hover:bg-[#5e6b31] cursor-pointer">+ Tambah Catatan</button>
           </div>
           <div id="gm-notes-list" class="space-y-2"></div>
-        </div>
-
-        <!-- Generated Link Output Box -->
-        <div id="gm-link-output-wrap" class="hidden p-3.5 rounded-2xl bg-[#3E4A22]/10 border border-[#3E4A22]/20 space-y-1.5">
-          <label for="gm-link-output" class="block text-xs font-semibold uppercase tracking-wide text-[#3E4A22]">Link Penerima Siap Kirim</label>
-          <input id="gm-link-output" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs text-[#3E4A22] select-all" />
         </div>
       </div>
 
@@ -566,6 +559,9 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       { bg: "#F8F5EC", color: "#D96B8E" }
     ];
 
+    const STORAGE_KEY = "birthday_gift_gm_state_v1";
+    const OPENED_NOTES_KEY = "birthday_gift_opened_notes_v1";
+
     function deepClone(obj) {
       if (typeof structuredClone === "function") {
         try {
@@ -577,14 +573,87 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       return JSON.parse(JSON.stringify(obj));
     }
 
-    function refreshIcons() {
+    function safeCreateIcons() {
       if (window.lucide && typeof window.lucide.createIcons === "function") {
         try {
           window.lucide.createIcons();
         } catch (_) {
-          // ignore icon render errors
+          // ignore icon errors
         }
       }
+    }
+
+    function saveStateToLocalStorage(targetState = state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(targetState));
+      } catch (_) {
+        try {
+          const lightweight = deepClone(targetState);
+          if (lightweight.photoUrl && lightweight.photoUrl.startsWith("data:")) {
+            lightweight.photoUrl = DEFAULT_AVATAR_SVG;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
+        } catch (__) {
+          // ignore storage quota errors
+        }
+      }
+    }
+
+    function loadStateFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveOpenedNotesToLocalStorage() {
+      try {
+        localStorage.setItem(OPENED_NOTES_KEY, JSON.stringify(Array.from(openedIndices)));
+      } catch (_) {
+        // ignore storage errors
+      }
+    }
+
+    function loadOpenedNotesFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(OPENED_NOTES_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return;
+        const maxLen = Array.isArray(state.notes) ? state.notes.length : DEFAULT_STATE.notes.length;
+        openedIndices = new Set(
+          arr
+            .map((item) => Number(item))
+            .filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < maxLen)
+        );
+      } catch (_) {
+        // ignore storage errors
+      }
+    }
+
+    function applyParsedState(parsed) {
+      if (!parsed || typeof parsed !== "object") return;
+      const cleanNotes = Array.isArray(parsed.notes)
+        ? parsed.notes.map((n) => String(n || "").trim()).filter(Boolean)
+        : [];
+      state = {
+        ...deepClone(DEFAULT_STATE),
+        ...parsed,
+        notes: cleanNotes.length > 0 ? cleanNotes : [...DEFAULT_STATE.notes]
+      };
+      if (!state.photoUrl) {
+        state.photoUrl = DEFAULT_AVATAR_SVG;
+      }
+    }
+
+    function persistAllToLocalStorage() {
+      saveStateToLocalStorage(state);
+      saveOpenedNotesToLocalStorage();
     }
 
     let state = deepClone(DEFAULT_STATE);
@@ -596,7 +665,6 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
 
     function encodeStateToHash(obj) {
       const safeCopy = deepClone(obj);
-      // Avoid embedding huge base64 data URLs into shareable hash links
       if (safeCopy.photoUrl && (safeCopy.photoUrl.startsWith("data:") || safeCopy.photoUrl === DEFAULT_AVATAR_SVG)) {
         safeCopy.photoUrl = "";
       }
@@ -623,91 +691,20 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       }
     }
 
-    const STORAGE_KEY = "birthday_gift_gm_state_v1";
-    const OPENED_KEY = "birthday_gift_opened_notes_v1";
-
-    function saveStateToLocalStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (_) {
-        // Fallback if localStorage quota is exceeded (e.g., very large base64 photo)
-        try {
-          const lightweight = deepClone(state);
-          if (lightweight.photoUrl && lightweight.photoUrl.startsWith("data:")) {
-            lightweight.photoUrl = DEFAULT_AVATAR_SVG;
-          }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
-        } catch (__) {
-          // ignore storage errors
-        }
-      }
-    }
-
-    function loadStateFromLocalStorage() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") return null;
-        return parsed;
-      } catch (_) {
-        return null;
-      }
-    }
-
-    function saveOpenedNotesToLocalStorage() {
-      try {
-        localStorage.setItem(OPENED_KEY, JSON.stringify(Array.from(openedIndices)));
-      } catch (_) {
-        // ignore storage errors
-      }
-    }
-
-    function loadOpenedNotesFromLocalStorage() {
-      try {
-        const raw = localStorage.getItem(OPENED_KEY);
-        if (!raw) return;
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) {
-          const maxLen = Array.isArray(state.notes) ? state.notes.length : DEFAULT_STATE.notes.length;
-          openedIndices = new Set(
-            arr
-              .map((n) => Number(n))
-              .filter((n) => Number.isInteger(n) && n >= 0 && n < maxLen)
-          );
-        }
-      } catch (_) {
-        // ignore storage errors
-      }
-    }
-
-    function applyParsedState(parsed) {
-      if (!parsed || typeof parsed !== "object") return;
-      const cleanNotes = Array.isArray(parsed.notes)
-        ? parsed.notes.map((n) => String(n || "").trim()).filter(Boolean)
-        : [];
-      state = {
-        ...deepClone(DEFAULT_STATE),
-        ...parsed,
-        notes: cleanNotes.length > 0 ? cleanNotes : [...DEFAULT_STATE.notes]
-      };
-      if (!state.photoUrl) state.photoUrl = DEFAULT_AVATAR_SVG;
-    }
-
     function loadInitialState() {
       const hash = window.location.hash || "";
       if (hash.startsWith("#data=")) {
         const parsed = decodeStateFromHash(hash.slice(6));
         if (parsed && typeof parsed === "object") {
           applyParsedState(parsed);
-          saveStateToLocalStorage();
+          saveStateToLocalStorage(state);
           loadOpenedNotesFromLocalStorage();
           return;
         }
       }
-      const savedLocal = loadStateFromLocalStorage();
-      if (savedLocal) {
-        applyParsedState(savedLocal);
+      const localSaved = loadStateFromLocalStorage();
+      if (localSaved) {
+        applyParsedState(localSaved);
       }
       loadOpenedNotesFromLocalStorage();
     }
@@ -725,23 +722,6 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       }, 2600);
     }
 
-    function formatTitleHtml(rawTitle) {
-      const clean = String(rawTitle || "HAPPY BIRTHDAY").trim() || "HAPPY BIRTHDAY";
-      const escaped = clean
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-      if (escaped.includes("\n")) {
-        return escaped.split("\n").filter(Boolean).join("<br/>");
-      }
-      const words = escaped.split(/\s+/).filter(Boolean);
-      if (words.length >= 2) {
-        return `${words[0]}<br/>${words.slice(1).join(" ")}`;
-      }
-      return escaped;
-    }
-
     function renderPage() {
       const greetingEl = document.getElementById("display-greeting");
       const titleEl = document.getElementById("display-title");
@@ -753,7 +733,10 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       const audioEl = document.getElementById("bg-audio");
 
       if (greetingEl) greetingEl.textContent = state.greeting || "Dear you,";
-      if (titleEl) titleEl.innerHTML = formatTitleHtml(state.title);
+      if (titleEl) {
+        const safeTitle = (state.title || "HAPPY BIRTHDAY").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        titleEl.innerHTML = safeTitle.replace(/\n/g, "<br/>").replace(" ", "<br/>");
+      }
       if (letterEl) letterEl.textContent = state.letter || "";
       if (sigEl) sigEl.textContent = state.signature || "";
 
@@ -766,17 +749,15 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       if (playerArtistEl) playerArtistEl.textContent = state.songArtist || "Unknown Artist";
       if (audioEl) {
         const targetSrc = localAudioObjectUrl || state.songUrl || "";
-        if (targetSrc) {
-          if (audioEl.src !== targetSrc) audioEl.src = targetSrc;
-          if (isPlaying) audioEl.play().catch(() => {});
-        } else {
+        if (targetSrc && audioEl.src !== targetSrc) {
+          audioEl.src = targetSrc;
+        } else if (!targetSrc) {
           audioEl.removeAttribute("src");
-          audioEl.pause();
         }
       }
 
       renderBottleTiles();
-      refreshIcons();
+      safeCreateIcons();
     }
 
     function updateNotesProgress() {
@@ -818,8 +799,8 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
 
     function resetOpenedNotes() {
       openedIndices.clear();
-      saveOpenedNotesToLocalStorage();
       lastPickedIdx = -1;
+      saveOpenedNotesToLocalStorage();
       const tiles = document.querySelectorAll("#notes-container .note-tile");
       tiles.forEach((tile) => {
         tile.classList.remove("opened", "picked");
@@ -837,7 +818,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       notes.forEach((noteText, idx) => {
         const tile = document.createElement("button");
         tile.type = "button";
-        tile.className = "note-tile" + (openedIndices.has(idx) ? " opened" : "") + (idx === lastPickedIdx ? " picked" : "");
+        tile.className = "note-tile" + (openedIndices.has(idx) ? " opened" : "");
         const style = TILE_STYLES[idx % TILE_STYLES.length];
         const iconName = TILE_ICONS[idx % TILE_ICONS.length];
         tile.style.backgroundColor = style.bg;
@@ -847,7 +828,6 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
         tile.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
         tile.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (isShaking) return;
           markNoteOpened(idx);
           highlightPickedTile(idx);
           openNoteModal(noteText, iconName);
@@ -857,7 +837,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
 
       scatterTiles();
       updateNotesProgress();
-      refreshIcons();
+      safeCreateIcons();
     }
 
     function scatterTiles() {
@@ -871,23 +851,21 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       tiles.forEach((tile, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
-        const jitterX = (Math.random() - 0.5) * 24;
+        const jitterX = (Math.random() - 0.5) * 26;
         const jitterY = (Math.random() - 0.5) * 14;
-        const baseLeft = 20 + col * ((Math.max(120, width) - 88) / Math.max(1, cols - 1)) + jitterX;
-        const clampedLeft = Math.max(14, Math.min(Math.max(14, width - 62), baseLeft));
+        const baseLeft = 22 + col * ((width - 90) / Math.max(1, cols - 1)) + jitterX;
+        const clampedLeft = Math.max(14, Math.min(width - 62, baseLeft));
         const baseTop = height - 68 - row * 56 + jitterY;
-        const clampedTop = Math.max(36, Math.min(Math.max(36, height - 62), baseTop));
+        const clampedTop = Math.max(36, Math.min(height - 62, baseTop));
         const rot = (Math.random() - 0.5) * 32;
 
         tile.style.left = `${clampedLeft}px`;
         tile.style.top = `${clampedTop}px`;
         tile.style.setProperty("--r", `${rot.toFixed(1)}deg`);
-        if (!tile.classList.contains("picked")) {
-          tile.style.transform = tile.classList.contains("opened")
-            ? `rotate(${rot.toFixed(1)}deg) scale(0.92)`
-            : `rotate(${rot.toFixed(1)}deg)`;
-        }
-        tile.style.zIndex = tile.classList.contains("picked") ? "30" : `${idx + 1}`;
+        tile.style.transform = tile.classList.contains("opened")
+          ? `rotate(${rot.toFixed(1)}deg) scale(0.92)`
+          : `rotate(${rot.toFixed(1)}deg)`;
+        tile.style.zIndex = `${idx + 1}`;
       });
     }
 
@@ -898,7 +876,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       const notes = Array.isArray(state.notes) && state.notes.length > 0 ? state.notes : DEFAULT_STATE.notes;
       if (openedIndices.size >= notes.length && notes.length > 0) {
         openedIndices.clear();
-        lastPickedIdx = -1;
+        saveOpenedNotesToLocalStorage();
         document.querySelectorAll("#notes-container .note-tile").forEach((t) => {
           t.classList.remove("opened", "picked");
         });
@@ -978,7 +956,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
 
       if (textEl) textEl.textContent = text;
       if (iconEl) iconEl.setAttribute("data-lucide", iconName || "heart");
-      refreshIcons();
+      safeCreateIcons();
 
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -1056,7 +1034,6 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       document.getElementById("gm-song-title").value = state.songTitle || "";
       document.getElementById("gm-song-artist").value = state.songArtist || "";
       document.getElementById("gm-song-url").value = state.songUrl || "";
-      document.getElementById("gm-link-output-wrap").classList.add("hidden");
 
       renderGMNotesList();
       const overlay = document.getElementById("gm-overlay");
@@ -1064,7 +1041,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
         overlay.classList.remove("hidden");
         overlay.classList.add("flex");
       }
-      refreshIcons();
+      safeCreateIcons();
     }
 
     function closeGameMaster() {
@@ -1082,11 +1059,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
       state.notes.forEach((note, idx) => {
         const row = document.createElement("div");
         row.className = "flex items-center gap-2";
-        const safeNote = String(note)
-          .replace(/&/g, "&amp;")
-          .replace(/"/g, "&quot;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
+        const safeNote = String(note).replace(/"/g, "&quot;");
         row.innerHTML = `
           <input type="text" data-note-idx="${idx}" value="${safeNote}" class="gm-note-input flex-1 px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" />
           <button type="button" class="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer" aria-label="Hapus catatan">
@@ -1096,12 +1069,11 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
         row.querySelector("button").addEventListener("click", () => {
           collectGMNotes();
           state.notes.splice(idx, 1);
-          if (state.notes.length === 0) state.notes = [""];
           renderGMNotesList();
         });
         list.appendChild(row);
       });
-      refreshIcons();
+      safeCreateIcons();
     }
 
     function collectGMNotes() {
@@ -1131,34 +1103,7 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
 
       openedIndices.clear();
       lastPickedIdx = -1;
-      saveOpenedNotesToLocalStorage();
-      saveStateToLocalStorage();
-    }
-
-    async function copyToClipboard(text) {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch (_) {
-          // fallback below
-        }
-      }
-      const tempInput = document.createElement("textarea");
-      tempInput.value = text;
-      tempInput.setAttribute("readonly", "");
-      tempInput.style.position = "fixed";
-      tempInput.style.opacity = "0";
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      let copied = false;
-      try {
-        copied = document.execCommand("copy");
-      } catch (_) {
-        copied = false;
-      }
-      document.body.removeChild(tempInput);
-      return copied;
+      persistAllToLocalStorage();
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -1234,16 +1179,14 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
           state.photoUrl = ev.target.result;
           document.getElementById("gm-photo-preview").src = state.photoUrl;
           document.getElementById("gm-photo-url").value = "";
+          saveStateToLocalStorage(state);
         };
         reader.readAsDataURL(file);
       });
 
       document.getElementById("gm-photo-url").addEventListener("input", (e) => {
         const val = e.target.value.trim();
-        if (val) {
-          state.photoUrl = val;
-          document.getElementById("gm-photo-preview").src = val;
-        }
+        if (val) document.getElementById("gm-photo-preview").src = val;
       });
 
       document.getElementById("gm-song-file").addEventListener("change", (e) => {
@@ -1251,11 +1194,6 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
         if (!file) return;
         if (localAudioObjectUrl) URL.revokeObjectURL(localAudioObjectUrl);
         localAudioObjectUrl = URL.createObjectURL(file);
-        const audioEl = document.getElementById("bg-audio");
-        if (audioEl) {
-          audioEl.src = localAudioObjectUrl;
-          if (isPlaying) audioEl.play().catch(() => {});
-        }
         showToast("Audio lokal dimuat untuk preview!");
       });
 
@@ -1263,46 +1201,40 @@ Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada 
         saveGMFormToState();
         renderPage();
         closeGameMaster();
-        showToast("Perubahan disimpan & ditampilkan!");
+        showToast("Perubahan disimpan otomatis ke localStorage!");
       });
 
       document.getElementById("gm-reset-btn").addEventListener("click", () => {
         state = deepClone(DEFAULT_STATE);
-        if (localAudioObjectUrl) {
-          URL.revokeObjectURL(localAudioObjectUrl);
-          localAudioObjectUrl = null;
-        }
+        localAudioObjectUrl = null;
         openedIndices.clear();
         lastPickedIdx = -1;
-        saveOpenedNotesToLocalStorage();
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        persistAllToLocalStorage();
         renderPage();
         openGameMaster();
-        showToast("Dikembalikan ke pengaturan awal.");
+        showToast("Dikembalikan ke pengaturan awal & tersimpan.");
       });
 
-      document.getElementById("gm-copy-link-btn").addEventListener("click", async () => {
+      document.getElementById("gm-copy-link-btn").addEventListener("click", () => {
         saveGMFormToState();
         renderPage();
         const encoded = encodeStateToHash(state);
         const baseUrl = window.location.origin + window.location.pathname;
         const shareUrl = `${baseUrl}#data=${encoded}`;
 
-        const outWrap = document.getElementById("gm-link-output-wrap");
-        const outInput = document.getElementById("gm-link-output");
-        if (outWrap && outInput) {
-          outWrap.classList.remove("hidden");
-          outInput.value = shareUrl;
-          outInput.focus();
-          outInput.select();
+        const tempInput = document.createElement("textarea");
+        tempInput.value = shareUrl;
+        tempInput.style.position = "fixed";
+        tempInput.style.opacity = "0";
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand("copy");
+          showToast("Tersimpan ke localStorage & link penerima disalin!");
+        } catch (err) {
+          showToast("Tersimpan ke localStorage. Salin link dari address bar.");
         }
-
-        const copied = await copyToClipboard(shareUrl);
-        if (copied) {
-          showToast("Link penerima berhasil disalin! (Tanpa mode GM)");
-        } else {
-          showToast("Link siap di kotak bawah, silakan salin manual.");
-        }
+        document.body.removeChild(tempInput);
       });
 
       window.addEventListener("resize", () => {

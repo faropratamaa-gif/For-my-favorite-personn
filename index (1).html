@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>i have something for you.</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display & DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --bg-pink: #D96B8E;
+      --bg-olive: #6F7D3B;
+      --bg-olive-dark: #3E4A22;
+      --text-cream: #F8F5EC;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background-color: var(--bg-pink);
+      color: var(--text-cream);
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Drip Transition Overlay when opening envelope */
+    #drip-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      transform: translateY(-120%);
+      transition: transform 0.85s cubic-bezier(0.65, 0, 0.35, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    #drip-transition.active {
+      transform: translateY(0%);
+    }
+    #drip-transition.exit {
+      transform: translateY(120%);
+    }
+
+    /* Envelope float & hover */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+    .envelope-float {
+      animation: floatSlow 4.5s ease-in-out infinite;
+    }
+    .envelope-float:hover {
+      animation-play-state: paused;
+      transform: scale(1.04) rotate(0deg);
+    }
+
+    /* Music Equalizer Animation */
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 15px; }
+    }
+    .eq-bar {
+      width: 3px;
+      height: 5px;
+      background-color: #F8F5EC;
+      border-radius: 999px;
+      transition: height 0.2s ease;
+    }
+    .playing .eq-bar:nth-child(1) { animation: eqBounce 0.65s ease-in-out infinite; }
+    .playing .eq-bar:nth-child(2) { animation: eqBounce 0.9s ease-in-out infinite 0.15s; }
+    .playing .eq-bar:nth-child(3) { animation: eqBounce 0.75s ease-in-out infinite 0.3s; }
+    .playing .eq-bar:nth-child(4) { animation: eqBounce 0.85s ease-in-out infinite 0.1s; }
+
+    /* Bottle Shake Animation */
+    @keyframes bottleShake {
+      0%, 100% { transform: rotate(0deg) translate(0, 0); }
+      12% { transform: rotate(-9deg) translate(-8px, -4px); }
+      24% { transform: rotate(9deg) translate(8px, -6px); }
+      36% { transform: rotate(-8deg) translate(-7px, 2px); }
+      48% { transform: rotate(8deg) translate(7px, -5px); }
+      60% { transform: rotate(-5deg) translate(-5px, 1px); }
+      72% { transform: rotate(5deg) translate(5px, -3px); }
+      84% { transform: rotate(-2deg) translate(-2px, 0); }
+    }
+    .shaking {
+      animation: bottleShake 0.7s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Individual Tile Bounce & Tumble during Shake */
+    @keyframes tileBounce {
+      0% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
+      20% { transform: translate(var(--tx1, -18px), var(--ty1, -65px)) rotate(calc(var(--r, 0deg) + 140deg)); }
+      45% { transform: translate(var(--tx2, 22px), var(--ty2, -105px)) rotate(calc(var(--r, 0deg) - 110deg)); }
+      70% { transform: translate(var(--tx3, -12px), var(--ty3, -45px)) rotate(calc(var(--r, 0deg) + 85deg)); }
+      88% { transform: translate(4px, -12px) rotate(calc(var(--r, 0deg) - 18deg)); }
+      100% { transform: translate(0, 0) rotate(var(--r, 0deg)); }
+    }
+    .note-tile.bouncing {
+      animation: tileBounce 0.7s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+      transition: none !important;
+    }
+
+    /* Note tile base styles */
+    .note-tile {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16), inset 0 2px 3px rgba(255,255,255,0.4);
+      transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), left 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, opacity 0.45s ease, filter 0.45s ease;
+      user-select: none;
+    }
+    .note-tile:hover {
+      transform: scale(1.14) rotate(0deg) !important;
+      z-index: 25 !important;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.22);
+    }
+
+    /* Faded state for already-opened notes */
+    .note-tile.opened {
+      opacity: 0.28;
+      filter: grayscale(0.65);
+      transform: rotate(var(--r, 0deg)) scale(0.92);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+    }
+    .note-tile.opened:hover {
+      opacity: 0.75;
+      filter: grayscale(0.2);
+      transform: scale(1.06) rotate(0deg) !important;
+    }
+
+    /* Highlight ring for the most recently picked tile */
+    .note-tile.picked {
+      opacity: 1 !important;
+      filter: none !important;
+      box-shadow: 0 0 0 4px #F8F5EC, 0 0 22px rgba(248, 245, 236, 0.85), 0 10px 22px rgba(0, 0, 0, 0.28) !important;
+      z-index: 30 !important;
+      transform: scale(1.16) rotate(0deg) !important;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #3E4A22;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D96B8E;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#F8F5EC] selection:text-[#3E4A22]">
+
+  <!-- Toast Notification -->
+  <div id="toast" role="status" aria-live="polite" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] bg-[#3E4A22] text-[#F8F5EC] border border-[#F8F5EC]/25 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+    Notifikasi
+  </div>
+
+  <!-- Hidden Corner Hotspot (Tap 5 times in top-right corner to open Game Master) -->
+  <div id="gm-hotspot" class="fixed top-0 right-0 w-16 h-16 z-50 cursor-default" aria-hidden="true"></div>
+
+  <!-- Drip Transition Overlay (Green Liquid from top to bottom) -->
+  <div id="drip-transition" aria-hidden="true">
+    <div class="w-full flex-1 bg-[#6F7D3B]"></div>
+    <svg viewBox="0 0 1440 160" preserveAspectRatio="none" class="w-full h-28 sm:h-40 -mt-1 block">
+      <path fill="#6F7D3B" d="M0,0 L1440,0 L1440,45 C1390,45 1370,130 1320,130 C1270,130 1265,55 1210,55 C1155,55 1130,150 1070,150 C1010,150 1005,40 945,40 C885,40 865,115 805,115 C745,115 730,35 670,35 C610,35 585,145 520,145 C455,145 450,55 390,55 C330,55 310,125 250,125 C190,125 180,40 120,40 C60,40 45,110 0,90 Z"></path>
+    </svg>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SECTION 1: OPENING ENVELOPE ("i have something for you.") -->
+  <!-- ========================================================= -->
+  <section id="section-envelope" class="min-h-screen w-full bg-[#D96B8E] flex flex-col items-center justify-center px-6 py-12 relative overflow-hidden">
+    <!-- Decorative sparkles -->
+    <div class="absolute top-12 left-10 text-[#F8F5EC]/30 pointer-events-none select-none text-2xl">✦</div>
+    <div class="absolute bottom-24 right-12 text-[#F8F5EC]/30 pointer-events-none select-none text-xl">✦</div>
+    <div class="absolute top-1/4 right-16 text-[#F8F5EC]/20 pointer-events-none select-none text-lg">❀</div>
+
+    <!-- Header Copy -->
+    <div class="text-center mb-12 sm:mb-14">
+      <h1 class="font-serif-editorial text-4xl sm:text-6xl font-medium tracking-tight text-[#F8F5EC] drop-shadow-sm">
+        i have something <br class="sm:hidden" />
+        <span class="italic font-normal">for you.</span>
+      </h1>
+    </div>
+
+    <!-- Interactive Envelope -->
+    <button id="open-envelope-btn" type="button" class="group envelope-float focus:outline-none relative cursor-pointer" aria-label="Buka amplop ucapan">
+      <div class="w-[290px] sm:w-[360px] h-[195px] sm:h-[235px] relative rounded-2xl shadow-2xl transition-transform duration-300">
+        <svg viewBox="0 0 360 235" class="w-full h-full drop-shadow-xl">
+          <rect x="0" y="0" width="360" height="235" rx="16" fill="#6F7D3B" />
+          <path d="M0,219 L180,108 L360,219 Q360,235 344,235 L16,235 Q0,235 0,219 Z" fill="#657335" />
+          <path d="M0,16 L160,118 L0,219 Z" fill="#768541" />
+          <path d="M360,16 L200,118 L360,219 Z" fill="#72803E" />
+          <path d="M0,16 Q0,0 16,0 L344,0 Q360,0 360,16 L180,136 Z" fill="#7F8F47" />
+          <path d="M16,2 L344,2" stroke="rgba(248,245,236,0.22)" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- Small White Flower Sprig tucked under seal -->
+          <g transform="translate(185, 84) rotate(16)">
+            <path d="M0,45 Q-4,22 0,0" stroke="#F8F5EC" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            <path d="M-2,28 Q-14,22 -18,12" stroke="#F8F5EC" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <path d="M0,20 Q12,15 16,6" stroke="#F8F5EC" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+            <circle cx="0" cy="-2" r="5" fill="#F8F5EC"/>
+            <circle cx="-18" cy="10" r="4" fill="#F8F5EC"/>
+            <circle cx="16" cy="4" r="4" fill="#F8F5EC"/>
+            <circle cx="-7" cy="6" r="3" fill="#F8F5EC"/>
+            <circle cx="8" cy="14" r="3" fill="#F8F5EC"/>
+          </g>
+
+          <!-- Pink Heart Wax Seal Sticker -->
+          <g transform="translate(180, 128)" class="transition-transform duration-300 group-hover:scale-110">
+            <circle cx="0" cy="0" r="27" fill="#D96B8E" stroke="#F8F5EC" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="22" fill="none" stroke="rgba(248,245,236,0.35)" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <path d="M0,10 C0,10 -12,2 -12,-5 C-12,-9.5 -8.5,-12.5 -4.5,-12.5 C-2,-12.5 0,-10.8 0,-10.8 C0,-10.8 2,-12.5 4.5,-12.5 C8.5,-12.5 12,-9.5 12,-5 C12,2 0,10 0,10 Z" fill="#F8F5EC"/>
+          </g>
+        </svg>
+      </div>
+    </button>
+
+    <!-- Curved Arrow & Tap Hint -->
+    <div class="mt-9 flex flex-col items-center gap-1.5 text-[#F8F5EC]/95 pointer-events-none select-none">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" class="rotate-12 -mt-2">
+        <path d="M22 30 C12 28 8 18 14 7" stroke="#F8F5EC" stroke-width="2" stroke-linecap="round"/>
+        <path d="M9 11 L14 6 L19 12" stroke="#F8F5EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="font-serif-editorial italic text-lg sm:text-xl tracking-wide">tap the envelope to open</p>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- SECTION 2 & 3 WRAPPER (Hidden until envelope is opened)   -->
+  <!-- ========================================================= -->
+  <div id="main-content" class="hidden">
+
+    <!-- ========================================================= -->
+    <!-- SECTION 2: BIRTHDAY LETTER ("HAPPY BIRTHDAY")             -->
+    <!-- ========================================================= -->
+    <section id="section-letter" class="w-full bg-[#6F7D3B] text-[#F8F5EC] pt-16 sm:pt-24 pb-20 px-6 relative">
+      <div class="max-w-3xl mx-auto">
+
+        <!-- Sticker Photo + Title Header -->
+        <div class="flex flex-col sm:flex-row items-center gap-8 sm:gap-12 mb-12 sm:mb-16">
+          <div class="relative shrink-0">
+            <!-- Party Hat Accent -->
+            <div class="absolute -top-9 left-1/2 -translate-x-1/2 z-10 pointer-events-none drop-shadow-md">
+              <svg width="58" height="58" viewBox="0 0 58 58">
+                <polygon points="29,4 8,50 50,50" fill="#D96B8E" stroke="#F8F5EC" stroke-width="3" stroke-linejoin="round"/>
+                <circle cx="29" cy="6" r="5" fill="#F8F5EC"/>
+                <circle cx="22" cy="36" r="3" fill="#F8F5EC"/>
+                <circle cx="35" cy="28" r="2.8" fill="#F8F5EC"/>
+                <circle cx="34" cy="42" r="3.2" fill="#F8F5EC"/>
+              </svg>
+            </div>
+            <!-- Sticker Container -->
+            <div class="w-40 h-40 sm:w-44 sm:h-44 rounded-[2rem] bg-[#F8F5EC] p-2.5 shadow-2xl -rotate-3 hover:rotate-0 transition-transform duration-300 relative overflow-hidden">
+              <img id="display-photo" src="" alt="Foto ulang tahun" class="w-full h-full object-cover rounded-[1.45rem] bg-[#E8C5D1]" />
+            </div>
+            <span class="absolute -right-4 bottom-2 text-2xl drop-shadow select-none" aria-hidden="true">🎈</span>
+            <span class="absolute -left-3 -bottom-2 text-xl drop-shadow select-none" aria-hidden="true">✨</span>
+          </div>
+
+          <div class="text-center sm:text-left">
+            <p class="font-serif-editorial italic text-2xl sm:text-3xl text-[#F8F5EC]/90 mb-1" id="display-greeting">Dear you,</p>
+            <h2 class="font-serif-editorial text-4xl sm:text-6xl font-bold tracking-tight leading-none text-[#F8F5EC]" id="display-title">
+              HAPPY<br/>BIRTHDAY
+            </h2>
+          </div>
+        </div>
+
+        <!-- Letter Card -->
+        <div class="bg-[#3E4A22]/30 border border-[#F8F5EC]/15 rounded-3xl p-7 sm:p-11 shadow-inner backdrop-blur-[2px]">
+          <div id="display-letter" class="text-[15.5px] sm:text-[17px] leading-[1.85] text-[#F8F5EC]/95 whitespace-pre-line font-normal tracking-wide"></div>
+
+          <div class="mt-10 pt-6 border-t border-[#F8F5EC]/15 text-right">
+            <p id="display-signature" class="font-serif-editorial italic text-xl sm:text-2xl text-[#F8F5EC]">
+              With love, someone who's glad you exist
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-12 text-center">
+          <a href="#section-bottle" class="inline-flex items-center gap-2 text-sm text-[#F8F5EC]/80 hover:text-[#F8F5EC] transition-colors">
+            <span class="font-serif-editorial italic text-lg">scroll down for little notes</span>
+            <i data-lucide="arrow-down" class="w-4 h-4 animate-bounce"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Olive-to-Pink Drip Wave Transition -->
+    <div class="w-full bg-[#D96B8E] -mt-1 leading-none overflow-hidden">
+      <svg viewBox="0 0 1440 130" preserveAspectRatio="none" class="w-full h-20 sm:h-28 block">
+        <path fill="#6F7D3B" d="M0,0 L1440,0 L1440,40 C1385,40 1365,115 1310,115 C1255,115 1240,45 1185,45 C1130,45 1105,125 1040,125 C975,125 970,35 905,35 C840,35 820,105 755,105 C690,105 675,30 610,30 C545,30 520,118 455,118 C390,118 380,45 315,45 C250,45 225,110 165,110 C105,110 90,35 35,35 L0,60 Z"></path>
+      </svg>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SECTION 3: INTERACTIVE NOTES BOTTLE                       -->
+    <!-- ========================================================= -->
+    <section id="section-bottle" class="min-h-screen w-full bg-[#D96B8E] text-[#F8F5EC] pt-12 pb-32 px-6 flex flex-col items-center justify-center relative">
+      <div class="text-center max-w-xl mx-auto mb-10">
+        <h2 class="font-serif-editorial text-4xl sm:text-5xl font-semibold tracking-tight mb-3">
+          Little notes, just for you
+        </h2>
+        <p class="font-serif-editorial italic text-xl sm:text-2xl text-[#F8F5EC]/90">
+          give it a little shake, or tap them one by one.
+        </p>
+      </div>
+
+      <!-- Glass Bottle Container -->
+      <div id="bottle-wrapper" class="relative flex flex-col items-center cursor-pointer select-none" title="Ketuk atau klik Shake it! untuk mengocok botol">
+        <!-- Cork / Cap -->
+        <div class="w-24 h-10 bg-[#8F6543] rounded-t-xl border-2 border-[#F8F5EC]/40 shadow-md relative z-20 -mb-1 flex items-center justify-center">
+          <div class="w-16 h-1.5 bg-[#A87A54]/60 rounded-full"></div>
+        </div>
+        <!-- Bottle Neck -->
+        <div class="w-28 h-12 bg-[#F8F5EC]/20 backdrop-blur-sm border-x-2 border-[#F8F5EC]/50 relative z-10 flex justify-between px-2">
+          <div class="w-1.5 h-full bg-[#F8F5EC]/30 rounded-full"></div>
+        </div>
+        <!-- Bottle Body -->
+        <div id="bottle-body" class="w-[260px] sm:w-[300px] h-[340px] sm:h-[360px] rounded-t-[4.5rem] rounded-b-[2.5rem] bg-[#F8F5EC]/20 backdrop-blur-sm border-2 border-[#F8F5EC]/55 shadow-2xl relative overflow-hidden">
+          <!-- Glass Reflection Highlights -->
+          <div class="absolute top-6 left-4 w-4 h-64 bg-[#F8F5EC]/25 rounded-full pointer-events-none"></div>
+          <div class="absolute top-12 right-5 w-2 h-24 bg-[#F8F5EC]/15 rounded-full pointer-events-none"></div>
+
+          <!-- Interactive Notes Tiles Container -->
+          <div id="notes-container" class="w-full h-full relative z-10"></div>
+        </div>
+      </div>
+
+      <!-- Shake Button -->
+      <button id="shake-btn" type="button" class="mt-10 px-8 py-3.5 rounded-full bg-[#6F7D3B] hover:bg-[#5E6B31] active:scale-95 disabled:opacity-70 disabled:scale-95 disabled:cursor-not-allowed text-[#F8F5EC] font-semibold tracking-wide shadow-lg border border-[#F8F5EC]/25 flex items-center gap-2.5 transition-all cursor-pointer">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span id="shake-btn-label">Shake it!</span>
+      </button>
+
+      <!-- Progress Indicator & Reset Button -->
+      <div class="mt-4 flex flex-col items-center gap-2">
+        <p id="notes-progress" class="text-xs sm:text-sm font-medium text-[#F8F5EC]/90 tracking-wide">
+          0 dari 8 catatan terbuka
+        </p>
+        <p id="notes-complete-msg" class="hidden font-serif-editorial italic text-lg text-[#F8F5EC] text-center">
+          Semua catatan sudah terbuka! ✨
+        </p>
+        <button id="reset-notes-btn" type="button" class="hidden px-4 py-1.5 rounded-full bg-[#F8F5EC]/20 hover:bg-[#F8F5EC]/30 border border-[#F8F5EC]/35 text-xs font-semibold text-[#F8F5EC] transition-all cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset Catatan</span>
+        </button>
+      </div>
+
+      <button id="back-top-btn" type="button" class="mt-6 text-sm text-[#F8F5EC]/80 hover:text-[#F8F5EC] underline underline-offset-4 cursor-pointer">
+        Back to envelope
+      </button>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING MUSIC PLAYER (Bottom Left)                       -->
+  <!-- ========================================================= -->
+  <div id="music-player" class="fixed bottom-5 left-5 z-40 flex items-center gap-3.5 bg-[#3E4A22] border border-[#F8F5EC]/20 rounded-full pl-4 pr-2.5 py-2 shadow-2xl max-w-[90vw]">
+    <div id="eq-bars" class="flex items-end gap-[3px] h-4 shrink-0" aria-hidden="true">
+      <div class="eq-bar"></div>
+      <div class="eq-bar"></div>
+      <div class="eq-bar"></div>
+      <div class="eq-bar"></div>
+    </div>
+
+    <div class="leading-tight pr-2 overflow-hidden">
+      <p id="player-title" class="text-xs sm:text-sm font-semibold text-[#F8F5EC] truncate max-w-[140px] sm:max-w-[180px]">Hannah Montana</p>
+      <p id="player-artist" class="text-[10px] sm:text-xs text-[#F8F5EC]/70 truncate max-w-[140px] sm:max-w-[180px]">Rex Orange County</p>
+    </div>
+
+    <button id="play-pause-btn" type="button" class="w-9 h-9 rounded-full bg-[#D96B8E] hover:bg-[#c85a7e] active:scale-95 text-[#F8F5EC] flex items-center justify-center shrink-0 transition-transform shadow-md cursor-pointer" aria-label="Play or Pause Music">
+      <i id="play-icon" data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i>
+      <i id="pause-icon" data-lucide="pause" class="w-4 h-4 fill-current hidden"></i>
+    </button>
+
+    <audio id="bg-audio" loop preload="metadata"></audio>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- NOTE MODAL (Opens when clicking a tile or after shake)    -->
+  <!-- ========================================================= -->
+  <div id="note-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-5">
+    <div class="bg-[#F8F5EC] text-[#3E4A22] rounded-3xl max-w-sm w-full p-7 shadow-2xl relative transform transition-all duration-300 scale-95 opacity-0" id="note-modal-card">
+      <button id="close-note-modal" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#3E4A22]/10 hover:bg-[#3E4A22]/20 flex items-center justify-center text-[#3E4A22] cursor-pointer" aria-label="Tutup catatan">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="w-12 h-12 rounded-2xl bg-[#D96B8E]/15 text-[#D96B8E] flex items-center justify-center mb-4">
+        <i id="note-modal-icon" data-lucide="heart" class="w-6 h-6"></i>
+      </div>
+      <p class="text-xs uppercase tracking-widest font-semibold text-[#6F7D3B] mb-2">A little note for you</p>
+      <p id="note-modal-text" class="font-serif-editorial text-xl sm:text-2xl leading-relaxed text-[#3E4A22]"></p>
+      <div class="mt-6 pt-4 border-t border-[#3E4A22]/10 flex items-center justify-end gap-2.5">
+        <button id="note-modal-close-btn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold text-[#3E4A22] bg-[#3E4A22]/10 hover:bg-[#3E4A22]/20 transition-colors cursor-pointer">
+          Tutup
+        </button>
+        <button id="note-modal-shake-btn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold text-[#F8F5EC] bg-[#D96B8E] hover:bg-[#c85a7e] flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Shake Lagi</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- HIDDEN GAME MASTER (CREATOR MODE) PANEL                   -->
+  <!-- Open via Ctrl+Shift+G, 5 taps top-right, or ?mode=gm / #gm -->
+  <!-- ========================================================= -->
+  <div id="gm-overlay" class="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#F8F5EC] text-[#3E4A22] rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-[#3E4A22] text-[#F8F5EC] flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-editorial text-xl font-semibold">Game Master (Creator Mode)</h3>
+          <p class="text-xs text-[#F8F5EC]/75">Kustomisasi ucapan, foto, lagu, dan catatan botol</p>
+        </div>
+        <button id="gm-close-btn" type="button" class="w-8 h-8 rounded-full bg-[#F8F5EC]/15 hover:bg-[#F8F5EC]/25 flex items-center justify-center cursor-pointer" aria-label="Tutup Game Master">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Scrollable Form -->
+      <div class="p-6 overflow-y-auto space-y-5 flex-1 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B] mb-1">Sapaan / Nama Penerima</label>
+            <input id="gm-greeting" type="text" class="w-full px-3.5 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="Dear you," />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B] mb-1">Judul Besar</label>
+            <input id="gm-title" type="text" class="w-full px-3.5 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="HAPPY BIRTHDAY" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B] mb-1">Isi Surat</label>
+          <textarea id="gm-letter" rows="5" class="w-full px-3.5 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white focus:outline-none focus:ring-2 focus:ring-[#D96B8E]"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B] mb-1">Tanda Tangan</label>
+          <input id="gm-signature" type="text" class="w-full px-3.5 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="With love, ..." />
+        </div>
+
+        <!-- Photo -->
+        <div class="p-4 rounded-2xl bg-[#6F7D3B]/10 border border-[#6F7D3B]/20 flex flex-col sm:flex-row items-center gap-4">
+          <img id="gm-photo-preview" src="" alt="Preview" class="w-16 h-16 rounded-2xl object-cover bg-white border border-[#6F7D3B]/30 shrink-0" />
+          <div class="flex-1 w-full space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wide text-[#6F7D3B]">Foto Stiker (URL Publik atau Upload Lokal)</label>
+            <input id="gm-photo-url" type="url" class="w-full px-3 py-1.5 rounded-lg border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="https://contoh.com/foto.jpg" />
+            <input id="gm-photo-file" type="file" accept="image/*" class="text-xs file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#D96B8E] file:text-white file:text-xs file:font-semibold hover:file:bg-[#c85a7e] cursor-pointer" />
+            <p class="text-[11px] text-[#3E4A22]/70">Catatan: URL foto publik (`https://...`) paling aman agar link penerima tidak kepanjangan.</p>
+          </div>
+        </div>
+
+        <!-- Music -->
+        <div class="p-4 rounded-2xl bg-[#D96B8E]/10 border border-[#D96B8E]/20 space-y-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-[#D96B8E]">Musik Latar</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="gm-song-title" type="text" class="px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="Judul Lagu" />
+            <input id="gm-song-artist" type="text" class="px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="Nama Artis" />
+          </div>
+          <input id="gm-song-url" type="url" class="w-full px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" placeholder="URL Audio MP3 (opsional)" />
+          <input id="gm-song-file" type="file" accept="audio/*" class="text-xs file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:bg-[#6F7D3B] file:text-white file:text-xs file:font-semibold hover:file:bg-[#5e6b31] cursor-pointer" />
+        </div>
+
+        <!-- Notes List -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold uppercase tracking-wide text-[#6F7D3B]">Catatan dalam Botol</label>
+            <button id="gm-add-note-btn" type="button" class="px-3 py-1 rounded-full bg-[#6F7D3B] text-[#F8F5EC] text-xs font-semibold hover:bg-[#5e6b31] cursor-pointer">+ Tambah Catatan</button>
+          </div>
+          <div id="gm-notes-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Generated Link Output Box -->
+        <div id="gm-link-output-wrap" class="hidden p-3.5 rounded-2xl bg-[#3E4A22]/10 border border-[#3E4A22]/20 space-y-1.5">
+          <label for="gm-link-output" class="block text-xs font-semibold uppercase tracking-wide text-[#3E4A22]">Link Penerima Siap Kirim</label>
+          <input id="gm-link-output" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs text-[#3E4A22] select-all" />
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="px-6 py-4 bg-white/80 border-t border-[#3E4A22]/10 flex flex-wrap items-center justify-between gap-2">
+        <button id="gm-reset-btn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold text-[#3E4A22]/80 hover:bg-[#3E4A22]/10 cursor-pointer">
+          Reset Default
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="gm-save-btn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold text-[#F8F5EC] bg-[#6F7D3B] hover:bg-[#5e6b31] cursor-pointer">
+            Simpan &amp; Preview
+          </button>
+          <button id="gm-copy-link-btn" type="button" class="px-4 py-2 rounded-full text-xs font-semibold text-[#F8F5EC] bg-[#D96B8E] hover:bg-[#c85a7e] shadow-md flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i>
+            <span>Generate &amp; Salin Link Penerima</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT LOGIC                                          -->
+  <!-- ========================================================= -->
+  <script>
+    const DEFAULT_AVATAR_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <rect width="200" height="200" fill="#F2D4DF"/>
+        <circle cx="100" cy="185" r="70" fill="#6F7D3B"/>
+        <circle cx="100" cy="96" r="46" fill="#FDE2CC"/>
+        <path d="M54,88 C58,50 142,50 146,88 C134,68 66,68 54,88 Z" fill="#4E3B31"/>
+        <circle cx="84" cy="98" r="5" fill="#3B2E26"/>
+        <circle cx="116" cy="98" r="5" fill="#3B2E26"/>
+        <circle cx="72" cy="110" r="7" fill="#EFA3B8" opacity="0.7"/>
+        <circle cx="128" cy="110" r="7" fill="#EFA3B8" opacity="0.7"/>
+        <path d="M88,116 Q100,127 112,116" stroke="#3B2E26" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </svg>
+    `);
+
+    const DEFAULT_STATE = {
+      greeting: "Dear you,",
+      title: "HAPPY BIRTHDAY",
+      letter: `Hari ini cuma mau bilang terima kasih karena kamu sudah bertahan, bertumbuh, dan jadi versi terbaik dirimu sampai di titik ini.
+
+Semoga tahun yang baru ini terasa lebih hangat, lebih ringan, dan penuh hal-hal kecil yang bikin kamu senyum tanpa sadar. Kalau lagi capek, nggak apa-apa banget buat istirahat sebentar.
+
+Terus jadi orang baik yang hangat, ya. Dunia jauh lebih menyenangkan karena ada kamu di dalamnya.`,
+      signature: "With love, someone who's glad you exist",
+      photoUrl: DEFAULT_AVATAR_SVG,
+      songTitle: "Hannah Montana",
+      songArtist: "Rex Orange County",
+      songUrl: "",
+      notes: [
+        "Semoga semua doa baikmu pelan-pelan dikabulkan tahun ini. 🤍",
+        "Jangan lupa istirahat & minum air yang cukup hari ini, ya!",
+        "You are loved more than you realize.",
+        "Terima kasih sudah lahir dan ada di sini.",
+        "Kalau hari ini berat, semoga besok terasa lebih ringan.",
+        "Beli makanan enak favoritmu hari ini — you deserve it!",
+        "Keep shining with your own gentle pace. ✨",
+        "I'm genuinely proud of how far you've come."
+      ]
+    };
+
+    const TILE_ICONS = ["heart", "star", "music", "gift", "flower-2", "sparkles", "sun", "smile"];
+    const TILE_STYLES = [
+      { bg: "#6F7D3B", color: "#F8F5EC" },
+      { bg: "#F8F5EC", color: "#6F7D3B" },
+      { bg: "#3E4A22", color: "#F8F5EC" },
+      { bg: "#F8F5EC", color: "#D96B8E" }
+    ];
+
+    function deepClone(obj) {
+      if (typeof structuredClone === "function") {
+        try {
+          return structuredClone(obj);
+        } catch (_) {
+          // fallback below
+        }
+      }
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        try {
+          window.lucide.createIcons();
+        } catch (_) {
+          // ignore icon render errors
+        }
+      }
+    }
+
+    let state = deepClone(DEFAULT_STATE);
+    let localAudioObjectUrl = null;
+    let isPlaying = false;
+    let isShaking = false;
+    let openedIndices = new Set();
+    let lastPickedIdx = -1;
+
+    function encodeStateToHash(obj) {
+      const safeCopy = deepClone(obj);
+      // Avoid embedding huge base64 data URLs into shareable hash links
+      if (safeCopy.photoUrl && (safeCopy.photoUrl.startsWith("data:") || safeCopy.photoUrl === DEFAULT_AVATAR_SVG)) {
+        safeCopy.photoUrl = "";
+      }
+      if (safeCopy.songUrl && safeCopy.songUrl.startsWith("blob:")) {
+        safeCopy.songUrl = "";
+      }
+      const json = JSON.stringify(safeCopy);
+      const bytes = new TextEncoder().encode(json);
+      let binary = "";
+      bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeStateFromHash(encoded) {
+      try {
+        let base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+        while (base64.length % 4) base64 += "=";
+        const binary = atob(base64);
+        const bytes = new Uint8Array([...binary].map((ch) => ch.charCodeAt(0)));
+        const json = new TextDecoder().decode(bytes);
+        return JSON.parse(json);
+      } catch (err) {
+        return null;
+      }
+    }
+
+    const STORAGE_KEY = "birthday_gift_gm_state_v1";
+    const OPENED_KEY = "birthday_gift_opened_notes_v1";
+
+    function saveStateToLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {
+        // Fallback if localStorage quota is exceeded (e.g., very large base64 photo)
+        try {
+          const lightweight = deepClone(state);
+          if (lightweight.photoUrl && lightweight.photoUrl.startsWith("data:")) {
+            lightweight.photoUrl = DEFAULT_AVATAR_SVG;
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweight));
+        } catch (__) {
+          // ignore storage errors
+        }
+      }
+    }
+
+    function loadStateFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveOpenedNotesToLocalStorage() {
+      try {
+        localStorage.setItem(OPENED_KEY, JSON.stringify(Array.from(openedIndices)));
+      } catch (_) {
+        // ignore storage errors
+      }
+    }
+
+    function loadOpenedNotesFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(OPENED_KEY);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          const maxLen = Array.isArray(state.notes) ? state.notes.length : DEFAULT_STATE.notes.length;
+          openedIndices = new Set(
+            arr
+              .map((n) => Number(n))
+              .filter((n) => Number.isInteger(n) && n >= 0 && n < maxLen)
+          );
+        }
+      } catch (_) {
+        // ignore storage errors
+      }
+    }
+
+    function applyParsedState(parsed) {
+      if (!parsed || typeof parsed !== "object") return;
+      const cleanNotes = Array.isArray(parsed.notes)
+        ? parsed.notes.map((n) => String(n || "").trim()).filter(Boolean)
+        : [];
+      state = {
+        ...deepClone(DEFAULT_STATE),
+        ...parsed,
+        notes: cleanNotes.length > 0 ? cleanNotes : [...DEFAULT_STATE.notes]
+      };
+      if (!state.photoUrl) state.photoUrl = DEFAULT_AVATAR_SVG;
+    }
+
+    function loadInitialState() {
+      const hash = window.location.hash || "";
+      if (hash.startsWith("#data=")) {
+        const parsed = decodeStateFromHash(hash.slice(6));
+        if (parsed && typeof parsed === "object") {
+          applyParsedState(parsed);
+          saveStateToLocalStorage();
+          loadOpenedNotesFromLocalStorage();
+          return;
+        }
+      }
+      const savedLocal = loadStateFromLocalStorage();
+      if (savedLocal) {
+        applyParsedState(savedLocal);
+      }
+      loadOpenedNotesFromLocalStorage();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove("opacity-0", "-translate-y-4", "pointer-events-none");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "-translate-y-4", "pointer-events-none");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
+    }
+
+    function formatTitleHtml(rawTitle) {
+      const clean = String(rawTitle || "HAPPY BIRTHDAY").trim() || "HAPPY BIRTHDAY";
+      const escaped = clean
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+      if (escaped.includes("\n")) {
+        return escaped.split("\n").filter(Boolean).join("<br/>");
+      }
+      const words = escaped.split(/\s+/).filter(Boolean);
+      if (words.length >= 2) {
+        return `${words[0]}<br/>${words.slice(1).join(" ")}`;
+      }
+      return escaped;
+    }
+
+    function renderPage() {
+      const greetingEl = document.getElementById("display-greeting");
+      const titleEl = document.getElementById("display-title");
+      const letterEl = document.getElementById("display-letter");
+      const sigEl = document.getElementById("display-signature");
+      const photoEl = document.getElementById("display-photo");
+      const playerTitleEl = document.getElementById("player-title");
+      const playerArtistEl = document.getElementById("player-artist");
+      const audioEl = document.getElementById("bg-audio");
+
+      if (greetingEl) greetingEl.textContent = state.greeting || "Dear you,";
+      if (titleEl) titleEl.innerHTML = formatTitleHtml(state.title);
+      if (letterEl) letterEl.textContent = state.letter || "";
+      if (sigEl) sigEl.textContent = state.signature || "";
+
+      if (photoEl) {
+        photoEl.src = state.photoUrl || DEFAULT_AVATAR_SVG;
+        photoEl.onerror = () => { photoEl.src = DEFAULT_AVATAR_SVG; };
+      }
+
+      if (playerTitleEl) playerTitleEl.textContent = state.songTitle || "Untitled Song";
+      if (playerArtistEl) playerArtistEl.textContent = state.songArtist || "Unknown Artist";
+      if (audioEl) {
+        const targetSrc = localAudioObjectUrl || state.songUrl || "";
+        if (targetSrc) {
+          if (audioEl.src !== targetSrc) audioEl.src = targetSrc;
+          if (isPlaying) audioEl.play().catch(() => {});
+        } else {
+          audioEl.removeAttribute("src");
+          audioEl.pause();
+        }
+      }
+
+      renderBottleTiles();
+      refreshIcons();
+    }
+
+    function updateNotesProgress() {
+      const notes = Array.isArray(state.notes) && state.notes.length > 0 ? state.notes : DEFAULT_STATE.notes;
+      const total = notes.length;
+      const openedCount = openedIndices.size;
+      const progressEl = document.getElementById("notes-progress");
+      const completeMsg = document.getElementById("notes-complete-msg");
+      const resetBtn = document.getElementById("reset-notes-btn");
+
+      if (progressEl) {
+        progressEl.textContent = `${openedCount} dari ${total} catatan terbuka`;
+      }
+      if (completeMsg) {
+        completeMsg.classList.toggle("hidden", !(openedCount >= total && total > 0));
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle("hidden", openedCount === 0);
+      }
+    }
+
+    function markNoteOpened(idx) {
+      openedIndices.add(idx);
+      saveOpenedNotesToLocalStorage();
+      const tiles = document.querySelectorAll("#notes-container .note-tile");
+      if (tiles[idx]) {
+        tiles[idx].classList.add("opened");
+      }
+      updateNotesProgress();
+    }
+
+    function highlightPickedTile(pickedIdx) {
+      lastPickedIdx = pickedIdx;
+      const tiles = document.querySelectorAll("#notes-container .note-tile");
+      tiles.forEach((tile, idx) => {
+        tile.classList.toggle("picked", idx === pickedIdx);
+      });
+    }
+
+    function resetOpenedNotes() {
+      openedIndices.clear();
+      saveOpenedNotesToLocalStorage();
+      lastPickedIdx = -1;
+      const tiles = document.querySelectorAll("#notes-container .note-tile");
+      tiles.forEach((tile) => {
+        tile.classList.remove("opened", "picked");
+      });
+      updateNotesProgress();
+      showToast("Semua catatan direset kembali cerah!");
+    }
+
+    function renderBottleTiles() {
+      const container = document.getElementById("notes-container");
+      if (!container) return;
+      container.innerHTML = "";
+      const notes = Array.isArray(state.notes) && state.notes.length > 0 ? state.notes : DEFAULT_STATE.notes;
+
+      notes.forEach((noteText, idx) => {
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.className = "note-tile" + (openedIndices.has(idx) ? " opened" : "") + (idx === lastPickedIdx ? " picked" : "");
+        const style = TILE_STYLES[idx % TILE_STYLES.length];
+        const iconName = TILE_ICONS[idx % TILE_ICONS.length];
+        tile.style.backgroundColor = style.bg;
+        tile.style.color = style.color;
+        tile.setAttribute("aria-label", `Buka catatan ${idx + 1}`);
+
+        tile.innerHTML = `<i data-lucide="${iconName}" class="w-5 h-5"></i>`;
+        tile.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (isShaking) return;
+          markNoteOpened(idx);
+          highlightPickedTile(idx);
+          openNoteModal(noteText, iconName);
+        });
+        container.appendChild(tile);
+      });
+
+      scatterTiles();
+      updateNotesProgress();
+      refreshIcons();
+    }
+
+    function scatterTiles() {
+      const container = document.getElementById("notes-container");
+      if (!container) return;
+      const tiles = container.querySelectorAll(".note-tile");
+      const width = container.clientWidth || 280;
+      const height = container.clientHeight || 340;
+      const cols = 4;
+
+      tiles.forEach((tile, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const jitterX = (Math.random() - 0.5) * 24;
+        const jitterY = (Math.random() - 0.5) * 14;
+        const baseLeft = 20 + col * ((Math.max(120, width) - 88) / Math.max(1, cols - 1)) + jitterX;
+        const clampedLeft = Math.max(14, Math.min(Math.max(14, width - 62), baseLeft));
+        const baseTop = height - 68 - row * 56 + jitterY;
+        const clampedTop = Math.max(36, Math.min(Math.max(36, height - 62), baseTop));
+        const rot = (Math.random() - 0.5) * 32;
+
+        tile.style.left = `${clampedLeft}px`;
+        tile.style.top = `${clampedTop}px`;
+        tile.style.setProperty("--r", `${rot.toFixed(1)}deg`);
+        if (!tile.classList.contains("picked")) {
+          tile.style.transform = tile.classList.contains("opened")
+            ? `rotate(${rot.toFixed(1)}deg) scale(0.92)`
+            : `rotate(${rot.toFixed(1)}deg)`;
+        }
+        tile.style.zIndex = tile.classList.contains("picked") ? "30" : `${idx + 1}`;
+      });
+    }
+
+    function triggerBottleShake() {
+      if (isShaking) return;
+      isShaking = true;
+
+      const notes = Array.isArray(state.notes) && state.notes.length > 0 ? state.notes : DEFAULT_STATE.notes;
+      if (openedIndices.size >= notes.length && notes.length > 0) {
+        openedIndices.clear();
+        lastPickedIdx = -1;
+        document.querySelectorAll("#notes-container .note-tile").forEach((t) => {
+          t.classList.remove("opened", "picked");
+        });
+        updateNotesProgress();
+        showToast("Semua catatan direset, mengocok ulang! ✨");
+      }
+
+      const wrapper = document.getElementById("bottle-wrapper");
+      const shakeBtn = document.getElementById("shake-btn");
+      const shakeLabel = document.getElementById("shake-btn-label");
+      const tiles = document.querySelectorAll("#notes-container .note-tile");
+
+      if (shakeBtn) shakeBtn.disabled = true;
+      if (shakeLabel) shakeLabel.textContent = "Shaking...";
+
+      tiles.forEach((t) => t.classList.remove("picked"));
+
+      if (wrapper) {
+        wrapper.classList.remove("shaking");
+        void wrapper.offsetWidth;
+        wrapper.classList.add("shaking");
+      }
+
+      tiles.forEach((tile) => {
+        if (tile.classList.contains("opened")) return;
+        const tx1 = Math.round((Math.random() - 0.5) * 85);
+        const ty1 = Math.round(-40 - Math.random() * 75);
+        const tx2 = Math.round((Math.random() - 0.5) * 100);
+        const ty2 = Math.round(-65 - Math.random() * 85);
+        const tx3 = Math.round((Math.random() - 0.5) * 65);
+        const ty3 = Math.round(-25 - Math.random() * 50);
+        tile.style.setProperty("--tx1", `${tx1}px`);
+        tile.style.setProperty("--ty1", `${ty1}px`);
+        tile.style.setProperty("--tx2", `${tx2}px`);
+        tile.style.setProperty("--ty2", `${ty2}px`);
+        tile.style.setProperty("--tx3", `${tx3}px`);
+        tile.style.setProperty("--ty3", `${ty3}px`);
+
+        tile.classList.remove("bouncing");
+        void tile.offsetWidth;
+        tile.classList.add("bouncing");
+      });
+
+      setTimeout(() => {
+        if (wrapper) wrapper.classList.remove("shaking");
+        tiles.forEach((t) => t.classList.remove("bouncing"));
+        scatterTiles();
+
+        const unopenedIndices = notes.map((_, i) => i).filter((i) => !openedIndices.has(i));
+        let pickIdx = 0;
+        if (unopenedIndices.length > 0) {
+          pickIdx = unopenedIndices[Math.floor(Math.random() * unopenedIndices.length)];
+        } else {
+          pickIdx = Math.floor(Math.random() * notes.length);
+          if (notes.length > 1 && pickIdx === lastPickedIdx) {
+            pickIdx = (pickIdx + 1) % notes.length;
+          }
+        }
+
+        markNoteOpened(pickIdx);
+        highlightPickedTile(pickIdx);
+        const iconName = TILE_ICONS[pickIdx % TILE_ICONS.length];
+        openNoteModal(notes[pickIdx], iconName);
+
+        if (shakeBtn) shakeBtn.disabled = false;
+        if (shakeLabel) shakeLabel.textContent = "Shake it!";
+        isShaking = false;
+      }, 700);
+    }
+
+    function openNoteModal(text, iconName) {
+      const modal = document.getElementById("note-modal");
+      const card = document.getElementById("note-modal-card");
+      const textEl = document.getElementById("note-modal-text");
+      const iconEl = document.getElementById("note-modal-icon");
+      if (!modal || !card) return;
+
+      if (textEl) textEl.textContent = text;
+      if (iconEl) iconEl.setAttribute("data-lucide", iconName || "heart");
+      refreshIcons();
+
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      requestAnimationFrame(() => {
+        card.classList.remove("scale-95", "opacity-0");
+        card.classList.add("scale-100", "opacity-100");
+      });
+    }
+
+    function closeNoteModal() {
+      const modal = document.getElementById("note-modal");
+      const card = document.getElementById("note-modal-card");
+      if (!modal || !card) return;
+      card.classList.add("scale-95", "opacity-0");
+      card.classList.remove("scale-100", "opacity-100");
+      setTimeout(() => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      }, 200);
+    }
+
+    function openEnvelope() {
+      const drip = document.getElementById("drip-transition");
+      const envSection = document.getElementById("section-envelope");
+      const mainContent = document.getElementById("main-content");
+
+      if (drip) {
+        drip.classList.remove("exit");
+        drip.classList.add("active");
+      }
+
+      if (!isPlaying) toggleAudio(true);
+
+      setTimeout(() => {
+        if (envSection) envSection.classList.add("hidden");
+        if (mainContent) mainContent.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "instant" });
+        scatterTiles();
+        if (drip) {
+          drip.classList.remove("active");
+          drip.classList.add("exit");
+        }
+      }, 720);
+    }
+
+    function toggleAudio(forcePlay = null) {
+      const audioEl = document.getElementById("bg-audio");
+      const eqBars = document.getElementById("eq-bars");
+      const playIcon = document.getElementById("play-icon");
+      const pauseIcon = document.getElementById("pause-icon");
+
+      const nextState = forcePlay !== null ? forcePlay : !isPlaying;
+      isPlaying = nextState;
+
+      if (eqBars) eqBars.classList.toggle("playing", isPlaying);
+      if (playIcon) playIcon.classList.toggle("hidden", isPlaying);
+      if (pauseIcon) pauseIcon.classList.toggle("hidden", !isPlaying);
+
+      if (audioEl) {
+        if (isPlaying && audioEl.src) {
+          audioEl.play().catch(() => {});
+        } else {
+          audioEl.pause();
+        }
+      }
+    }
+
+    function openGameMaster() {
+      document.getElementById("gm-greeting").value = state.greeting || "";
+      document.getElementById("gm-title").value = state.title || "";
+      document.getElementById("gm-letter").value = state.letter || "";
+      document.getElementById("gm-signature").value = state.signature || "";
+      document.getElementById("gm-photo-url").value = (state.photoUrl && state.photoUrl !== DEFAULT_AVATAR_SVG && !state.photoUrl.startsWith("data:")) ? state.photoUrl : "";
+      document.getElementById("gm-photo-preview").src = state.photoUrl || DEFAULT_AVATAR_SVG;
+      document.getElementById("gm-song-title").value = state.songTitle || "";
+      document.getElementById("gm-song-artist").value = state.songArtist || "";
+      document.getElementById("gm-song-url").value = state.songUrl || "";
+      document.getElementById("gm-link-output-wrap").classList.add("hidden");
+
+      renderGMNotesList();
+      const overlay = document.getElementById("gm-overlay");
+      if (overlay) {
+        overlay.classList.remove("hidden");
+        overlay.classList.add("flex");
+      }
+      refreshIcons();
+    }
+
+    function closeGameMaster() {
+      const overlay = document.getElementById("gm-overlay");
+      if (overlay) {
+        overlay.classList.add("hidden");
+        overlay.classList.remove("flex");
+      }
+    }
+
+    function renderGMNotesList() {
+      const list = document.getElementById("gm-notes-list");
+      if (!list) return;
+      list.innerHTML = "";
+      state.notes.forEach((note, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+        const safeNote = String(note)
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        row.innerHTML = `
+          <input type="text" data-note-idx="${idx}" value="${safeNote}" class="gm-note-input flex-1 px-3 py-2 rounded-xl border border-[#6F7D3B]/30 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#D96B8E]" />
+          <button type="button" class="p-2 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer" aria-label="Hapus catatan">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        `;
+        row.querySelector("button").addEventListener("click", () => {
+          collectGMNotes();
+          state.notes.splice(idx, 1);
+          if (state.notes.length === 0) state.notes = [""];
+          renderGMNotesList();
+        });
+        list.appendChild(row);
+      });
+      refreshIcons();
+    }
+
+    function collectGMNotes() {
+      const inputs = document.querySelectorAll(".gm-note-input");
+      state.notes = Array.from(inputs).map((el) => el.value.trim()).filter(Boolean);
+    }
+
+    function saveGMFormToState() {
+      state.greeting = document.getElementById("gm-greeting").value.trim() || "Dear you,";
+      state.title = document.getElementById("gm-title").value.trim() || "HAPPY BIRTHDAY";
+      state.letter = document.getElementById("gm-letter").value;
+      state.signature = document.getElementById("gm-signature").value.trim();
+
+      const photoInputUrl = document.getElementById("gm-photo-url").value.trim();
+      if (photoInputUrl) {
+        state.photoUrl = photoInputUrl;
+      } else if (!state.photoUrl) {
+        state.photoUrl = DEFAULT_AVATAR_SVG;
+      }
+
+      state.songTitle = document.getElementById("gm-song-title").value.trim() || "Untitled";
+      state.songArtist = document.getElementById("gm-song-artist").value.trim() || "";
+      state.songUrl = document.getElementById("gm-song-url").value.trim();
+
+      collectGMNotes();
+      if (state.notes.length === 0) state.notes = [...DEFAULT_STATE.notes];
+
+      openedIndices.clear();
+      lastPickedIdx = -1;
+      saveOpenedNotesToLocalStorage();
+      saveStateToLocalStorage();
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          // fallback below
+        }
+      }
+      const tempInput = document.createElement("textarea");
+      tempInput.value = text;
+      tempInput.setAttribute("readonly", "");
+      tempInput.style.position = "fixed";
+      tempInput.style.opacity = "0";
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      let copied = false;
+      try {
+        copied = document.execCommand("copy");
+      } catch (_) {
+        copied = false;
+      }
+      document.body.removeChild(tempInput);
+      return copied;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadInitialState();
+      renderPage();
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("mode") === "gm" || window.location.hash === "#gm") {
+        openGameMaster();
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "g") {
+          e.preventDefault();
+          openGameMaster();
+        } else if (e.key === "Escape") {
+          closeNoteModal();
+          closeGameMaster();
+        }
+      });
+
+      let tapCount = 0;
+      let tapTimer = null;
+      document.getElementById("gm-hotspot").addEventListener("click", () => {
+        tapCount++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapCount = 0; }, 1200);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          openGameMaster();
+        }
+      });
+
+      document.getElementById("open-envelope-btn").addEventListener("click", openEnvelope);
+
+      document.getElementById("back-top-btn").addEventListener("click", () => {
+        document.getElementById("main-content").classList.add("hidden");
+        document.getElementById("section-envelope").classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("shake-btn").addEventListener("click", triggerBottleShake);
+      document.getElementById("bottle-wrapper").addEventListener("click", triggerBottleShake);
+      document.getElementById("reset-notes-btn").addEventListener("click", resetOpenedNotes);
+      document.getElementById("play-pause-btn").addEventListener("click", () => toggleAudio());
+
+      document.getElementById("close-note-modal").addEventListener("click", closeNoteModal);
+      document.getElementById("note-modal-close-btn").addEventListener("click", closeNoteModal);
+      document.getElementById("note-modal-shake-btn").addEventListener("click", () => {
+        closeNoteModal();
+        setTimeout(() => triggerBottleShake(), 220);
+      });
+      document.getElementById("note-modal").addEventListener("click", (e) => {
+        if (e.target.id === "note-modal") closeNoteModal();
+      });
+
+      document.getElementById("gm-close-btn").addEventListener("click", closeGameMaster);
+      document.getElementById("gm-overlay").addEventListener("click", (e) => {
+        if (e.target.id === "gm-overlay") closeGameMaster();
+      });
+
+      document.getElementById("gm-add-note-btn").addEventListener("click", () => {
+        collectGMNotes();
+        state.notes.push("Catatan baru yang hangat...");
+        renderGMNotesList();
+      });
+
+      document.getElementById("gm-photo-file").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.photoUrl = ev.target.result;
+          document.getElementById("gm-photo-preview").src = state.photoUrl;
+          document.getElementById("gm-photo-url").value = "";
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("gm-photo-url").addEventListener("input", (e) => {
+        const val = e.target.value.trim();
+        if (val) {
+          state.photoUrl = val;
+          document.getElementById("gm-photo-preview").src = val;
+        }
+      });
+
+      document.getElementById("gm-song-file").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (localAudioObjectUrl) URL.revokeObjectURL(localAudioObjectUrl);
+        localAudioObjectUrl = URL.createObjectURL(file);
+        const audioEl = document.getElementById("bg-audio");
+        if (audioEl) {
+          audioEl.src = localAudioObjectUrl;
+          if (isPlaying) audioEl.play().catch(() => {});
+        }
+        showToast("Audio lokal dimuat untuk preview!");
+      });
+
+      document.getElementById("gm-save-btn").addEventListener("click", () => {
+        saveGMFormToState();
+        renderPage();
+        closeGameMaster();
+        showToast("Perubahan disimpan & ditampilkan!");
+      });
+
+      document.getElementById("gm-reset-btn").addEventListener("click", () => {
+        state = deepClone(DEFAULT_STATE);
+        if (localAudioObjectUrl) {
+          URL.revokeObjectURL(localAudioObjectUrl);
+          localAudioObjectUrl = null;
+        }
+        openedIndices.clear();
+        lastPickedIdx = -1;
+        saveOpenedNotesToLocalStorage();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        renderPage();
+        openGameMaster();
+        showToast("Dikembalikan ke pengaturan awal.");
+      });
+
+      document.getElementById("gm-copy-link-btn").addEventListener("click", async () => {
+        saveGMFormToState();
+        renderPage();
+        const encoded = encodeStateToHash(state);
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}#data=${encoded}`;
+
+        const outWrap = document.getElementById("gm-link-output-wrap");
+        const outInput = document.getElementById("gm-link-output");
+        if (outWrap && outInput) {
+          outWrap.classList.remove("hidden");
+          outInput.value = shareUrl;
+          outInput.focus();
+          outInput.select();
+        }
+
+        const copied = await copyToClipboard(shareUrl);
+        if (copied) {
+          showToast("Link penerima berhasil disalin! (Tanpa mode GM)");
+        } else {
+          showToast("Link siap di kotak bawah, silakan salin manual.");
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        const mainContent = document.getElementById("main-content");
+        if (mainContent && !mainContent.classList.contains("hidden")) {
+          scatterTiles();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
